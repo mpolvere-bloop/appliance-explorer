@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101b29">
+<title>Appliance Explorer — Front-Loading Washer</title>
+<style>
+:root{color-scheme:dark;--bg:#101b29;--panel:#182638;--panel2:#203349;--line:#30485e;--text:#eef5fb;--muted:#a9bacb;--blue:#2789c8;--cyan:#55d6ff;--green:#69d5ad}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px system-ui,-apple-system,Segoe UI,sans-serif}
+button,input{font:inherit}button{border:1px solid var(--line);border-radius:9px;background:#263d52;color:var(--text);padding:10px 12px;cursor:pointer}button:active{transform:translateY(1px)}button.primary{background:#176b91;border-color:#268cb8}button.active{background:#0877b9;border-color:#7dd3fc}
+header{padding:15px max(14px,env(safe-area-inset-left));border-bottom:1px solid var(--line);background:#132235}
+header h1{font-size:20px;margin:0 0 3px;letter-spacing:.04em}header p{margin:0;color:var(--muted);font-size:12px}
+.app{max-width:1250px;margin:auto;padding:12px;display:grid;gap:12px}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.toolbar .spacer{flex:1}
+.layout{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(280px,.8fr);gap:12px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;min-width:0}
+.panelHead{padding:12px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.panelHead h2{font-size:14px;margin:0}.hint{color:var(--muted);font-size:11px}
+.modelWrap{padding:8px;background:radial-gradient(ellipse at 50% 43%,#263e54 0,#17283a 65%,#132235 100%)}
+svg{display:block;width:100%;height:auto;max-height:600px;touch-action:pan-y}
+.part{cursor:pointer;transition:transform .35s ease,opacity .2s ease,filter .2s ease;transform-box:fill-box;transform-origin:center}
+.part:focus{outline:none;filter:drop-shadow(0 0 5px #55d6ff)}
+.part.selected{filter:drop-shadow(0 0 7px #55d6ff) drop-shadow(0 0 2px #fff)}
+.part.removed{opacity:.10;pointer-events:none}
+.partLabel{font-size:11px;fill:#dceaf5;pointer-events:none}
+.machineOutline{fill:#d7e1e8;stroke:#8295a5;stroke-width:4}
+.darkMetal{fill:#40596d;stroke:#8ba2b5;stroke-width:3}
+.steel{fill:#9fb2bf;stroke:#e0edf5;stroke-width:3}
+.rubber{fill:#17232f;stroke:#718596;stroke-width:5}
+.copper{fill:#bd7b3f;stroke:#f1bb7c;stroke-width:2}
+.water{fill:none;stroke:#36b8e8;stroke-width:7;stroke-linecap:round}
+.wire{fill:none;stroke:#e8bc54;stroke-width:3;stroke-linecap:round}
+.callouts{display:flex;flex-wrap:wrap;gap:7px;padding:10px 12px;border-top:1px solid var(--line)}
+.callouts span{font-size:10px;color:var(--muted);border:1px solid var(--line);border-radius:20px;padding:5px 8px}
+.detail{padding:14px;display:grid;gap:10px}.detail h3{font-size:18px;margin:0}.detail p{margin:0;line-height:1.5;color:#d2deea}.meta{font-size:10px;color:var(--cyan);text-transform:uppercase;letter-spacing:.08em}
+.actions{display:flex;gap:8px;flex-wrap:wrap}.actions button{flex:1}
+.infoBox{padding:10px;border:1px solid var(--line);border-radius:10px;background:#142337;color:var(--muted);font-size:12px;line-height:1.5}
+.catalog{padding:12px;display:grid;gap:10px}.catalogTop{display:flex;gap:8px}.catalogTop input{width:100%;min-width:0;border:1px solid var(--line);border-radius:9px;background:#101d2c;color:var(--text);padding:10px}
+.partsList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;max-height:300px;overflow:auto;overscroll-behavior:contain}
+.partBtn{text-align:left;padding:9px;font-size:12px;min-width:0}.partBtn small{display:block;color:var(--muted);font-size:10px;margin-top:2px}
+.lessons{padding:12px;display:grid;gap:10px}.lessonTabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.lessonTabs button{padding:8px 4px;font-size:11px}.lessonText{line-height:1.5;color:#d2deea;min-height:60px}
+.safety{font-size:11px;color:#f0c47a;padding:10px 12px;border-top:1px solid var(--line)}
+@media(max-width:760px){.app{padding:8px}.layout{grid-template-columns:1fr}.modelWrap{padding:4px}svg{max-height:none}.partsList{grid-template-columns:repeat(2,minmax(0,1fr));max-height:270px}.toolbar button{flex:1 1 auto}.toolbar .spacer{display:none}.panelHead{padding:10px 12px}}
+@media(max-width:380px){header h1{font-size:17px}.partsList{grid-template-columns:1fr}.lessonTabs{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<header><h1>APPLIANCE EXPLORER</h1><p>WASHING MACHINES · FRONT-LOAD DESIGN · INTERACTIVE LEARNING WORKSHOP</p></header>
+<main class="app">
+  <div class="toolbar">
+    <button id="explode" class="primary">Exploded View</button>
+    <button id="restore">Restore All Parts</button>
+    <button id="labels">Hide Labels</button>
+    <span class="spacer"></span><span class="hint">Select a component in the model or catalog</span>
+  </div>
+  <div class="layout">
+    <section class="panel">
+      <div class="panelHead"><h2>WASHER — CUTAWAY VIEW</h2><span class="hint">Illustrative model · not to scale</span></div>
+      <div class="modelWrap">
+      <svg id="washer" viewBox="0 0 620 590" role="img" aria-label="Interactive cutaway illustration of a front-loading washing machine">
+        <defs>
+          <linearGradient id="cab" x2="1" y2="1"><stop stop-color="#f4f7fa"/><stop offset=".55" stop-color="#c6d2dc"/><stop offset="1" stop-color="#899cab"/></linearGradient>
+          <radialGradient id="drum"><stop stop-color="#263b4e"/><stop offset=".72" stop-color="#8fa4b4"/><stop offset="1" stop-color="#d9e3e9"/></radialGradient>
+          <linearGradient id="glass" x2="1" y2="1"><stop stop-color="#16344c"/><stop offset=".5" stop-color="#3d718d"/><stop offset="1" stop-color="#102638"/></linearGradient>
+        </defs>
+        <!-- cabinet shell -->
+        <g class="part" data-id="cabinet" tabindex="0"><path class="machineOutline" fill="url(#cab)" d="M155 35 Q155 20 173 20 H438 Q456 20 456 38 V540 H155Z"/><path fill="#aebdc8" stroke="#718697" stroke-width="3" d="M172 50H439V525H172Z"/></g>
+        <!-- control fascia -->
+        <g class="part" data-id="control-panel" tabindex="0"><path fill="#263c50" stroke="#90a5b5" stroke-width="3" d="M173 50H438V111H173Z"/><circle cx="218" cy="81" r="20" fill="#101d2b" stroke="#9fb3c2" stroke-width="4"/><circle cx="218" cy="81" r="5" fill="#56c9ef"/><rect x="274" y="65" width="116" height="31" rx="5" fill="#071421" stroke="#68869a"/><text x="332" y="85" fill="#7be0ff" font-size="12" text-anchor="middle">40°  1200</text></g>
+        <!-- top dispenser -->
+        <g class="part" data-id="dispenser" tabindex="0"><rect x="177" y="119" width="102" height="35" rx="5" fill="#637d91" stroke="#d6e2e9" stroke-width="3"/><path d="M187 126H269V147H187Z" fill="#263b4d"/><path d="M193 130H219" stroke="#9fc7db" stroke-width="3"/></g>
+        <!-- control board -->
+        <g class="part" data-id="control-board" tabindex="0"><rect x="330" y="120" width="88" height="43" rx="5" fill="#1d604e" stroke="#9bc7b8" stroke-width="2"/><path d="M339 130h60m-60 9h40m-40 9h52" stroke="#e2c76c" stroke-width="2"/><circle cx="402" cy="132" r="4" fill="#e2c76c"/></g>
+        <!-- outer tub -->
+        <g class="part" data-id="outer-tub" tabindex="0"><ellipse cx="312" cy="303" rx="151" ry="165" fill="#435c70" stroke="#9cb0bf" stroke-width="9"/><ellipse cx="312" cy="303" rx="138" ry="151" fill="#182a3b" stroke="#c5d3dc" stroke-width="4"/></g>
+        <!-- drum -->
+        <g class="part" data-id="inner-drum" tabindex="0"><ellipse cx="312" cy="303" rx="124" ry="137" fill="url(#drum)" stroke="#e2ebf0" stroke-width="5"/><ellipse cx="312" cy="303" rx="111" ry="124" fill="#344e62" stroke="#9eafbc" stroke-width="3"/><g fill="#dce7ee" opacity=".8"><circle cx="240" cy="230" r="4"/><circle cx="273" cy="203" r="4"/><circle cx="314" cy="194" r="4"/><circle cx="353" cy="209" r="4"/><circle cx="384" cy="245" r="4"/><circle cx="392" cy="300" r="4"/><circle cx="372" cy="358" r="4"/><circle cx="336" cy="393" r="4"/><circle cx="284" cy="400" r="4"/><circle cx="241" cy="370" r="4"/><circle cx="224" cy="319" r="4"/><circle cx="226" cy="273" r="4"/></g><path d="M267 252Q312 228 357 252L367 334Q312 371 257 334Z" fill="#647d90" opacity=".65"/></g>
+        <!-- door ring and glass -->
+        <g class="part" data-id="door" tabindex="0"><ellipse cx="312" cy="303" rx="143" ry="153" fill="none" stroke="#e5edf2" stroke-width="15"/><ellipse cx="312" cy="303" rx="128" ry="138" fill="url(#glass)" fill-opacity=".32" stroke="#718a9e" stroke-width="7"/><path d="M210 235Q260 165 336 171" fill="none" stroke="#d9f3ff" stroke-width="8" opacity=".55"/></g>
+        <!-- counterweights -->
+        <g class="part" data-id="counterweights" tabindex="0"><path d="M208 159Q312 123 416 159L401 186Q312 157 223 186Z" fill="#a8b2bb" stroke="#e0e6eb" stroke-width="3"/><path d="M204 433Q312 470 420 433L408 459Q312 493 216 459Z" fill="#8d9aa5" stroke="#dce4e9" stroke-width="3"/></g>
+        <!-- springs -->
+        <g class="part" data-id="suspension-springs" tabindex="0"><path d="M193 119l-8 8 16 8-16 8 16 8-16 8 16 8-8 8" fill="none" stroke="#e2c36e" stroke-width="5"/><path d="M431 119l-8 8 16 8-16 8 16 8-16 8 16 8-8 8" fill="none" stroke="#e2c36e" stroke-width="5"/></g>
+        <!-- shock absorbers -->
+        <g class="part" data-id="shock-absorbers" tabindex="0"><path d="M224 420L194 500M400 420L430 500" stroke="#a9bdcc" stroke-width="13"/><path d="M224 420L194 500M400 420L430 500" stroke="#33495d" stroke-width="5"/><circle cx="194" cy="500" r="8" fill="#d0dbe3"/><circle cx="430" cy="500" r="8" fill="#d0dbe3"/></g>
+        <!-- motor and belt -->
+        <g class="part" data-id="drive-motor" tabindex="0"><rect x="265" y="468" width="95" height="39" rx="18" fill="#435d70" stroke="#c6d4de" stroke-width="3"/><path d="M280 475v25m9-25v25m9-25v25m9-25v25m9-25v25m9-25v25" stroke="#a6bac8" stroke-width="3"/></g>
+        <g class="part" data-id="drive-belt" tabindex="0"><path d="M312 441C365 426 397 454 377 483C357 511 303 517 272 496" fill="none" stroke="#202b35" stroke-width="8"/><path d="M312 441C365 426 397 454 377 483C357 511 303 517 272 496" fill="none" stroke="#778995" stroke-width="2" stroke-dasharray="4 4"/></g>
+        <g class="part" data-id="pulley" tabindex="0"><circle cx="312" cy="441" r="26" fill="#9caeb9" stroke="#e4edf2" stroke-width="5"/><circle cx="312" cy="441" r="8" fill="#344b5e"/></g>
+        <!-- drain pump and filter -->
+        <g class="part" data-id="drain-pump" tabindex="0"><circle cx="208" cy="493" r="25" fill="#24465e" stroke="#9bb2c2" stroke-width="4"/><circle cx="208" cy="493" r="10" fill="#7bc8e4"/><path d="M183 493h-18v-18" fill="none" stroke="#9bb2c2" stroke-width="6"/></g>
+        <g class="part" data-id="drain-filter" tabindex="0"><rect x="166" y="515" width="55" height="18" rx="8" fill="#334c60" stroke="#b4c5d1" stroke-width="3"/></g>
+        <!-- water inlet valves and hoses -->
+        <g class="part" data-id="inlet-valves" tabindex="0"><rect x="381" y="122" width="34" height="31" rx="5" fill="#277ca3" stroke="#a6d8ec" stroke-width="3"/><circle cx="390" cy="137" r="5" fill="#b9e7f6"/><circle cx="406" cy="137" r="5" fill="#b9e7f6"/></g>
+        <g class="part" data-id="water-hoses" tabindex="0"><path class="water" d="M399 154C445 177 442 210 430 235M388 154C364 176 371 189 385 205"/><path class="water" d="M430 235Q449 257 432 280" stroke-width="5"/></g>
+        <!-- pressure sensor -->
+        <g class="part" data-id="pressure-sensor" tabindex="0"><circle cx="407" cy="191" r="16" fill="#2e6e86" stroke="#c0e5f1" stroke-width="3"/><path d="M407 207v35" stroke="#d8c37b" stroke-width="3"/></g>
+        <!-- heater -->
+        <g class="part" data-id="heater" tabindex="0"><path d="M256 423q10-19 20 0t20 0t20 0" fill="none" stroke="#e4a35b" stroke-width="7"/><rect x="250" y="414" width="72" height="18" rx="8" fill="none" stroke="#e4a35b" stroke-width="3"/></g>
+        <!-- bearing and shaft -->
+        <g class="part" data-id="bearings" tabindex="0"><circle cx="312" cy="303" r="29" fill="#9baeb9" stroke="#e6edf1" stroke-width="5"/><circle cx="312" cy="303" r="13" fill="#263b4c" stroke="#d6e3ea" stroke-width="3"/></g>
+        <!-- labels -->
+        <g id="labelsLayer" class="partLabel"><text x="475" y="145">Control</text><text x="475" y="158">system</text><path d="M465 151h-40" stroke="#9eb5c5"/><text x="38" y="286">Inner drum</text><path d="M105 283h83" stroke="#9eb5c5"/><text x="36" y="462">Drain pump</text><path d="M112 459l72 25" stroke="#9eb5c5"/><text x="470" y="472">Drive motor</text><path d="M465 467h-95" stroke="#9eb5c5"/></g>
+      </svg>
+      </div>
+      <div class="callouts"><span>Tap parts to inspect</span><span>Drag to scroll the page</span><span>Exploded view separates assemblies</span><span>Illustrative layout</span></div>
+    </section>
+    <aside class="panel">
+      <div class="panelHead"><h2>COMPONENT INSPECTOR</h2><span class="hint" id="partCount">18 components</span></div>
+      <div class="detail" aria-live="polite">
+        <div class="meta" id="partCategory">Start exploring</div><h3 id="partName">Front-Loading Washer</h3>
+        <p id="partDescription">Select a part in the cutaway model or parts catalog. Learn what it does, where it sits, and how it works with the rest of the machine.</p>
+        <div class="infoBox" id="partFunction">A front-loader tumbles clothes in a horizontal drum. It controls water level, heats and circulates water when needed, then drains and spins the load.</div>
+        <div class="actions"><button id="removePart" class="primary">Remove Part</button><button id="returnPart">Return Part</button></div>
+      </div>
+      <div class="safety">Safety: Real appliance servicing involves mains voltage, moving parts and water. Disconnect power and water before any physical inspection. This learning model is not a repair procedure.</div>
+    </aside>
+  </div>
+  <section class="panel">
+    <div class="panelHead"><h2>PARTS CATALOG</h2><span class="hint">Browse all assemblies</span></div>
+    <div class="catalog"><div class="catalogTop"><input id="search" type="search" placeholder="Search components…" aria-label="Search components"></div><div class="partsList" id="partsList"></div></div>
+  </section>
+  <section class="panel">
+    <div class="panelHead"><h2>HOW A WASH CYCLE WORKS</h2><span class="hint">Choose a lesson</span></div>
+    <div class="lessons"><div class="lessonTabs">
+      <button class="active" data-lesson="fill">1 · Fill</button><button data-lesson="wash">2 · Wash</button><button data-lesson="drain">3 · Drain</button><button data-lesson="spin">4 · Spin</button>
+    </div><div class="lessonText" id="lessonText">The control board opens the water inlet valves. Water enters the dispenser and flows into the outer tub. A pressure sensor helps the controller monitor the water level.</div></div>
+  </section>
+</main>
+<script>
+const components = [
+{id:"cabinet",name:"Outer cabinet",category:"Structure",desc:"The cabinet is the rigid outer frame that supports the washer's assemblies and protects the internal parts. The front panel also carries the door opening and controls.",fn:"Supports the tub suspension and keeps the internal mechanisms enclosed."},
+{id:"control-panel",name:"User control panel",category:"Controls",desc:"The control panel contains the cycle selector, buttons and display. It lets the user choose temperature, spin speed and wash options.",fn:"Sends the selected wash settings to the electronic control board."},
+{id:"dispenser",name:"Detergent dispenser",category:"Water system",desc:"The dispenser drawer holds detergent and fabric softener. Water is directed through selected compartments to carry products into the tub at the right point in the cycle.",fn:"Meters detergent and softener into the wash water."},
+{id:"control-board",name:"Electronic control board",category:"Electrical",desc:"The control board is the washer's decision-making unit. It reads sensor signals and switches components such as valves, motor, heater and drain pump.",fn:"Coordinates the sequence and timing of the wash cycle."},
+{id:"outer-tub",name:"Outer tub",category:"Water system",desc:"The outer tub surrounds the rotating drum and holds the wash water. It stays comparatively still while the inner drum rotates inside it.",fn:"Contains water while allowing the inner drum to rotate."},
+{id:"inner-drum",name:"Stainless inner drum",category:"Drum assembly",desc:"The perforated inner drum holds the laundry. Its holes let water pass between the drum and outer tub. Rotation lifts and drops clothes through the wash water.",fn:"Tumbles laundry during washing and accelerates it during spin."},
+{id:"door",name:"Door and door glass",category:"Door assembly",desc:"The hinged door seals against the front of the tub through a flexible door boot. An interlock prevents normal operation while the door is open or unlocked.",fn:"Provides loading access and a sealed opening during operation."},
+{id:"counterweights",name:"Concrete counterweights",category:"Suspension",desc:"Heavy counterweights are attached to the tub assembly. They add mass to help control movement caused by the rotating laundry load.",fn:"Reduce tub movement and help stabilize the washer."},
+{id:"suspension-springs",name:"Suspension springs",category:"Suspension",desc:"The springs hang the tub assembly from the cabinet frame. They allow controlled movement while supporting the weight of the tub and wet laundry.",fn:"Support the suspended tub assembly from above."},
+{id:"shock-absorbers",name:"Shock absorbers",category:"Suspension",desc:"Dampers connect the lower tub assembly to the cabinet base. They resist rapid movement and reduce vibration, especially during high-speed spin.",fn:"Control bouncing and vibration of the tub."},
+{id:"drive-motor",name:"Drive motor",category:"Drive system",desc:"The motor provides the rotational force for the drum. Washer designs vary: some use a belt-driven motor, while others use a direct-drive motor.",fn:"Turns the drum at wash and spin speeds."},
+{id:"drive-belt",name:"Drive belt",category:"Drive system",desc:"On belt-driven models, this flexible belt transfers rotation from the motor pulley to the drum pulley. Not all front-load washers use a belt.",fn:"Transfers motor rotation to the drum pulley."},
+{id:"pulley",name:"Drum pulley",category:"Drive system",desc:"The large pulley is fixed to the drum shaft at the rear. The belt turns it, rotating the drum and its laundry load.",fn:"Transfers belt motion into drum rotation."},
+{id:"drain-pump",name:"Drain pump",category:"Water system",desc:"The electric drain pump moves used water out of the outer tub and toward the household drain. It usually runs during draining and before high-speed spin.",fn:"Pumps water out of the washer."},
+{id:"drain-filter",name:"Pump filter",category:"Water system",desc:"The filter catches coins, lint, buttons and other debris before they can reach and damage the pump. Its location and access method vary by model.",fn:"Protects the drain pump from debris."},
+{id:"inlet-valves",name:"Water inlet valves",category:"Water system",desc:"Solenoid-operated valves control incoming hot and cold water. The control board energizes the appropriate valve when the machine needs water.",fn:"Regulate water entering the washer."},
+{id:"water-hoses",name:"Internal water hoses",category:"Water system",desc:"Hoses route water from the inlet valves to the dispenser and tub. Clamps and connections keep the water path sealed.",fn:"Carry incoming water between assemblies."},
+{id:"pressure-sensor",name:"Water-level pressure sensor",category:"Sensors",desc:"This sensor detects pressure changes in an air tube connected to the tub. The control board uses the signal to estimate the water level.",fn:"Tells the controller when the selected fill level is reached."},
+{id:"heater",name:"Heating element",category:"Heating",desc:"On models equipped with an internal heater, this element warms the wash water to the selected temperature. Some machines rely mainly on supplied hot water.",fn:"Raises wash-water temperature when the cycle requires it."},
+{id:"bearings",name:"Drum bearings and shaft",category:"Drum assembly",desc:"The rear bearings support the drum shaft and allow smooth rotation. A seal helps keep water away from the bearings.",fn:"Support the drum shaft and allow it to rotate smoothly."}
+];
+const lessons={
+fill:"The control board opens the water inlet valves. Water enters the dispenser and flows into the outer tub. A pressure sensor helps the controller monitor the water level.",
+wash:"The motor turns the inner drum slowly in alternating directions. The drum lifts and drops the laundry through the water and detergent mixture. The outer tub contains the water.",
+drain:"The control board switches on the drain pump. Water leaves the outer tub through the filter and drain hose. The pump filter catches debris before it can enter the pump.",
+spin:"The washer drains first, then accelerates the drum. The suspension and counterweights help manage vibration. Water is forced through the drum perforations and collected in the outer tub."
+};
+let selected=null, exploded=false, labelsVisible=true;
+const byId=id=>components.find(c=>c.id===id);
+const $=id=>document.getElementById(id);
+function selectPart(id){
+ const c=byId(id);if(!c)return;selected=id;
+ document.querySelectorAll(".part").forEach(el=>el.classList.toggle("selected",el.dataset.id===id));
+ document.querySelectorAll(".partBtn").forEach(el=>el.classList.toggle("active",el.dataset.id===id));
+ $("partCategory").textContent=c.category;$("partName").textContent=c.name;
+ $("partDescription").textContent=c.desc;$("partFunction").textContent=c.fn;
+}
+function renderCatalog(query=""){
+ const q=query.trim().toLowerCase();const list=$("partsList");list.innerHTML="";
+ components.filter(c=>(c.name+" "+c.category+" "+c.desc).toLowerCase().includes(q)).forEach(c=>{
+ const b=document.createElement("button");b.className="partBtn";b.dataset.id=c.id;
+ b.innerHTML=`${c.name}<small>${c.category}</small>`;b.addEventListener("click",()=>selectPart(c.id));list.appendChild(b);
+ });
+ $("partCount").textContent=components.length+" components";
+}
+document.querySelectorAll(".part[data-id]").forEach(el=>{
+ el.addEventListener("click",()=>selectPart(el.dataset.id));
+ el.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();selectPart(el.dataset.id)}});
+});
+$("search").addEventListener("input",e=>renderCatalog(e.target.value));
+$("explode").addEventListener("click",()=>{
+ exploded=!exploded;$("explode").textContent=exploded?"Reassemble View":"Exploded View";
+ const offsets={"inner-drum":[0,-18],"outer-tub":[0,10],"door":[0,-28],"counterweights":[0,30],"drive-motor":[-38,24],"drive-belt":[28,24],"pulley":[38,38],"drain-pump":[-38,35],"drain-filter":[-28,48],"control-board":[30,-10],"inlet-valves":[38,-12],"suspension-springs":[-18,-22],"shock-absorbers":[-20,30],"heater":[20,35],"bearings":[0,20],"dispenser":[-20,-12],"water-hoses":[30,18]};
+ document.querySelectorAll(".part[data-id]").forEach(el=>{const [x,y]=offsets[el.dataset.id]||[0,0];el.style.transform=exploded?`translate(${x}px,${y}px)`: "translate(0,0)"});
+});
+$("restore").addEventListener("click",()=>{
+ document.querySelectorAll(".part.removed").forEach(el=>el.classList.remove("removed"));
+ document.querySelectorAll(".part[data-id]").forEach(el=>el.style.opacity="");
+ if(exploded)$("explode").click();
+});
+$("removePart").addEventListener("click",()=>{
+ if(!selected)return;const el=document.querySelector(`.part[data-id="${selected}"]`);if(el)el.classList.add("removed");
+});
+$("returnPart").addEventListener("click",()=>{
+ if(!selected)return;const el=document.querySelector(`.part[data-id="${selected}"]`);if(el)el.classList.remove("removed");
+});
+$("labels").addEventListener("click",()=>{labelsVisible=!labelsVisible;$("labelsLayer").style.display=labelsVisible?"":"none";$("labels").textContent=labelsVisible?"Hide Labels":"Show Labels"});
+document.querySelectorAll("[data-lesson]").forEach(b=>b.addEventListener("click",()=>{
+ document.querySelectorAll("[data-lesson]").forEach(x=>x.classList.toggle("active",x===b));
+ $("lessonText").textContent=lessons[b.dataset.lesson];
+}));
+renderCatalog();selectPart("inner-drum");
+</script>
+</body></html>
